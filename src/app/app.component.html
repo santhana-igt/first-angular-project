@@ -1,0 +1,100 @@
+<main class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/icons/icon.svg" alt="" width="52" height="52">
+      <div>
+        <p>Angular PWA</p>
+        <h1>Launch Board</h1>
+      </div>
+    </div>
+
+    <div class="status-row" aria-label="App status">
+      <span class="status-pill" [class.online]="online()" [class.offline]="!online()">
+        {{ online() ? 'Online' : 'Offline' }}
+      </span>
+      <span class="status-pill">{{ updateMessage() }}</span>
+      @if (canInstall()) {
+        <button class="install-button" type="button" (click)="installApp()">Install</button>
+      }
+    </div>
+  </header>
+
+  <section class="layout" aria-label="Launch board">
+    <aside class="panel" aria-labelledby="new-task-title">
+      <h2 id="new-task-title">New Item</h2>
+      <form class="task-form" [formGroup]="taskForm" (ngSubmit)="addTask()">
+        <div class="field">
+          <label for="title">Title</label>
+          <input id="title" type="text" maxlength="80" formControlName="title" placeholder="Prepare release notes">
+        </div>
+
+        <div class="field">
+          <label for="note">Note</label>
+          <textarea id="note" rows="4" maxlength="180" formControlName="note" placeholder="Add the useful details"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="priority">Priority</label>
+          <select id="priority" formControlName="priority">
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+
+        <button type="submit" [disabled]="taskForm.invalid">Add Item</button>
+      </form>
+
+      <div class="metrics" aria-label="Board progress">
+        <div class="metric">
+          <span>Total</span>
+          <strong>{{ stats().total }}</strong>
+        </div>
+        <div class="metric">
+          <span>Open</span>
+          <strong>{{ stats().open }}</strong>
+        </div>
+        <div class="metric">
+          <span>Done</span>
+          <strong>{{ stats().done }}</strong>
+        </div>
+      </div>
+    </aside>
+
+    <section class="board" aria-labelledby="board-title">
+      <div class="board-header">
+        <h2 id="board-title">Work Items</h2>
+        <div class="filters" role="group" aria-label="Task filters">
+          <button class="filter-button" type="button" [class.active]="filter() === 'all'" (click)="setFilter('all')">All</button>
+          <button class="filter-button" type="button" [class.active]="filter() === 'open'" (click)="setFilter('open')">Open</button>
+          <button class="filter-button" type="button" [class.active]="filter() === 'done'" (click)="setFilter('done')">Done</button>
+        </div>
+      </div>
+
+      <div class="task-list">
+        @for (task of filteredTasks(); track task.id) {
+          <article class="task-card" [class.done]="task.done">
+            <span class="priority-marker" [class]="task.priority" aria-hidden="true"></span>
+            <div>
+              <h3>{{ task.title }}</h3>
+              @if (task.note) {
+                <p>{{ task.note }}</p>
+              }
+              <small>{{ task.priority }} priority</small>
+            </div>
+            <div class="task-actions">
+              <button class="task-action" type="button" (click)="toggleTask(task.id)">
+                {{ task.done ? 'Reopen' : 'Done' }}
+              </button>
+              <button class="task-action delete" type="button" (click)="removeTask(task.id)">
+                Delete
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty-state">No work items match this view.</p>
+        }
+      </div>
+    </section>
+  </section>
+</main>
