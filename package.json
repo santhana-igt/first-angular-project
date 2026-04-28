@@ -7,6 +7,7 @@
     "start": "ng serve",
     "build": "ng build --configuration production",
     "serve": "node server.js",
+    "test": "node scripts/run-unit-tests.mjs",
     "validate:pwa": "node scripts/validate-pwa.mjs"
   },
   "private": true,

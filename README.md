@@ -38,6 +38,12 @@ npm run serve
 
 Open <http://localhost:3000>.
 
+## Unit Tests
+
+```bash
+npm test
+```
+
 ## Validate Project Files
 
 ```bash

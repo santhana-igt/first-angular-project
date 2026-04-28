@@ -4,16 +4,17 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angula
 import { SwUpdate, VersionReadyEvent } from "@angular/service-worker";
 import { filter as rxFilter } from "rxjs";
 
-type BoardFilter = "all" | "open" | "done";
-type TaskPriority = "high" | "normal" | "low";
-
-interface BoardTask {
-  id: string;
-  title: string;
-  note: string;
-  priority: TaskPriority;
-  done: boolean;
-}
+import {
+  addTask as addBoardTask,
+  type BoardFilter,
+  type BoardTask,
+  filterTasks,
+  getTaskStats,
+  readStoredTasks,
+  removeTask as removeBoardTask,
+  type TaskPriority,
+  toggleTask as toggleBoardTask
+} from "./task-board";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -46,28 +47,9 @@ export class AppComponent {
   readonly canInstall = signal(false);
   readonly updateMessage = signal("PWA ready");
 
-  readonly filteredTasks = computed(() => {
-    const filterValue = this.filter();
-    return this.tasks().filter((task) => {
-      if (filterValue === "open") {
-        return !task.done;
-      }
-      if (filterValue === "done") {
-        return task.done;
-      }
-      return true;
-    });
-  });
+  readonly filteredTasks = computed(() => filterTasks(this.tasks(), this.filter()));
 
-  readonly stats = computed(() => {
-    const tasks = this.tasks();
-    const done = tasks.filter((task) => task.done).length;
-    return {
-      done,
-      open: tasks.length - done,
-      total: tasks.length
-    };
-  });
+  readonly stats = computed(() => getTaskStats(this.tasks()));
 
   constructor() {
     effect(() => {
@@ -95,16 +77,7 @@ export class AppComponent {
     }
 
     const value = this.taskForm.getRawValue();
-    this.tasks.update((tasks) => [
-      {
-        id: crypto.randomUUID(),
-        title: value.title.trim(),
-        note: value.note.trim(),
-        priority: value.priority,
-        done: false
-      },
-      ...tasks
-    ]);
+    this.tasks.update((tasks) => addBoardTask(tasks, value, crypto.randomUUID()));
     this.taskForm.reset({ title: "", note: "", priority: "normal" });
   }
 
@@ -113,13 +86,11 @@ export class AppComponent {
   }
 
   toggleTask(taskId: string): void {
-    this.tasks.update((tasks) =>
-      tasks.map((task) => (task.id === taskId ? { ...task, done: !task.done } : task))
-    );
+    this.tasks.update((tasks) => toggleBoardTask(tasks, taskId));
   }
 
   removeTask(taskId: string): void {
-    this.tasks.update((tasks) => tasks.filter((task) => task.id !== taskId));
+    this.tasks.update((tasks) => removeBoardTask(tasks, taskId));
   }
 
   async installApp(): Promise<void> {
@@ -134,28 +105,10 @@ export class AppComponent {
   }
 
   private loadTasks(): BoardTask[] {
-    const fallbackTasks: BoardTask[] = [
-      {
-        id: "demo-1",
-        title: "Review offline experience",
-        note: "Open the production build, disconnect, and confirm the board still loads.",
-        priority: "high",
-        done: false
-      },
-      {
-        id: "demo-2",
-        title: "Add home screen shortcut",
-        note: "Use the install prompt from a supported browser.",
-        priority: "normal",
-        done: false
-      }
-    ];
-
     try {
-      const storedTasks = localStorage.getItem(STORAGE_KEY);
-      return storedTasks ? (JSON.parse(storedTasks) as BoardTask[]) : fallbackTasks;
+      return readStoredTasks(localStorage.getItem(STORAGE_KEY));
     } catch {
-      return fallbackTasks;
+      return readStoredTasks(null);
     }
   }
 }
